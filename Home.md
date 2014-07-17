@@ -26,6 +26,17 @@ of what a URL payload may look like:
 
 Note that not all of the above fields are required by the Scraper.
 
+Required Fields:
+
+    targeturl
+        This is a required field.  This holds the URL that the Scraper should start looking for 
+        documents on.  The URL should be formatted as htttp://thedomain.com/.  Note that http,
+        https, and ftp are all supported.  You can also specify a non-root domain such as
+        http://thedomain.com/zeedocs.html.
+
+    doctype
+        This is the document type that you are looking for on the target URL.  
+
 The Scraper (currently) runs in it's own thread and allows for call-backs when events occur.  The 
 current events supporter are:
 
