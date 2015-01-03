@@ -90,6 +90,22 @@ the scraper and the message bus.
         broadcast_interval = 5,
     )
 
+    -- or --
+
+    # additionally, you can now pass the pika URLParameters object to the ScraperWrapper instead of setting
+    # the address explicitly.  Note that if the url_paramters field is a non-None value, then it
+    # will be used when configuring pika.  Note 2: barking_owl.URLParameters is simply just an 
+    # import of pika.URLParameters.
+    scraper_wrapper = ScraperWrapper(
+        exchange = "barkingowl",
+        broadcast_interval = 5,
+        url_parameters = barking_owl.URLParameters(
+            'amqp://guest:guest@rabbit-server1:5672/%2F?backpressure_detection=t'
+        ),
+        DEBUG=True,
+    )
+
+
     # next, all we have to do is start the scraper wrapper instance to start it listening on the bus and
     # responding to commands.
     scraper_wrapper.start()
@@ -114,7 +130,22 @@ Starting the dispatcher and loading URLs into it is extremely simple:
         address='localhost',
         exchange='barkingowl',
         self_dispatch=False,
-        DEBUG=True
+        DEBUG=True,
+    )
+
+    -- or --
+
+    # additionally, you can now pass the pika URLParameters object to the Dispatcher instead of setting
+    # the address explicitly.  Note that if the url_paramters field is a non-None value, then it
+    # will be used when configuring pika.  Note 2: barking_owl.URLParameters is simply just an 
+    # import of pika.URLParameters.
+    dispatcher = Dispatcher(
+        exchange='barkingowl',
+        self_dispatch=False,
+        url_parameters = barking_owl.URLParameters(
+            'amqp://guest:guest@rabbit-server1:5672/%2F?backpressure_detection=t'
+        ),
+        DEBUG=True,
     )
 
     # create a URL dict that has the three required fields within it
@@ -157,10 +188,26 @@ the barkingowl eco-system are using.  You can consume messages simply:
     # first create an instance to access the bus, connecting to the local machine ('localhost') and
     # connecting to the 'barkingowl' exchange.
     bus_access = BusAccess(
-        my_id = uuid.uuid4(),
+        uid = uuid.uuid4(),
         address = 'localhost',
         exchange = 'barkingowl',
     )
+
+    -- or --
+
+    # additionally, you can now pass the pika URLParameters object to BusAccess instead of setting
+    # the address explicitly.  Note that if the url_paramters field is a non-None value, then it
+    # will be used when configuring pika.  Note 2: barking_owl.URLParameters is simply just an 
+    # import of pika.URLParameters.
+    bus_access = BusAccess(
+        uid = uuid.uuid4(),
+        exchange = 'barkingowl',
+        url_parameters = barking_owl.URLParameters(
+            'amqp://guest:guest@rabbit-server1:5672/%2F?backpressure_detection=t'
+        ),
+        DEBUG = True,
+    )
+
 
     # set a call back function for messages
     bus_access.set_callback( message_callback )
