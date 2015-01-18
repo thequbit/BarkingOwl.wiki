@@ -18,25 +18,38 @@ and have it return them as a large list of tuples:
     from barking_owl import Scraper
 
     # first, we need to make a Scraper object that will do the work for us
-    scraper = Scraper()
+    >>> s = Scraper()
 
     # next we need to define a website that we want to scrape
-    url = {
+    >>> url_data = {
         'target_url': 'http://timduffy.me/',
+        'doc_types': [
+            'application/pdf',
+        ],
+        'title': 'Tim Duffy’s Website',
+        'description': "Tim Duffy’s Personal Website.",
         'max_link_level': 2,
-        'doc_type': 'application/pdf',
+        'creation_datetime': str(datetime.datetime.now()),
+        'allowed_domains': [ 
+        
+        ],
     }
     
     # set the url data within the scraper
-    scraper.set_url_data( url )
+    >>> s.set_url_data( url )
 
-    # tell the scrape to find all of the documents on the website of the defined type
-    docs = scraper.find_docs()
-
-    # docs is an array of tuples where the first element is the URL to the document and
-    # the second element is the text within the link seen on the website (may be '' or None)
-    >>> print docs
-    [(u'http://timduffy.me/Resume-TimDuffy-20130813.pdf', u'Resume')]
+    # dispatch the scraper on the target URL.  Note that this function is blocking.
+    >>> data = s.start()
+ 
+    >>> print data['documents']
+    [
+        {
+            'url: 'http://timduffy.me/Resume-TimDuffy-20130813.pdf',
+            'tag_text': 'Resume',
+            'page_title': 'TimDuffy.Me',
+            'page_url': 'http://timduffy.me/',
+        }
+    ]
    
 ####Stand-Alone Continuous Output####
 
@@ -47,30 +60,47 @@ site during the scraping session.  It is also nice to queue up documents for fur
     from barking_owl import Scraper
     from mylib import save_doc
 
-    def doc_callback(payload)
-        save_doc( payload['message'] )
+    def doc_callback(document_url, _data):
+        save_doc(
+            url = document['url'],
+            tag_text = document['tag_text'],
+            page_title = document['page_title'],
+            page_url = document['page_url'],
+        )
 
     # first, we need to make a Scraper object that will do the work for us
-    scraper = Scraper()
+    s = Scraper()
 
     # next we need to define a website that we want to scrape
-    url = {
+    url_data = {
         'target_url': 'http://timduffy.me/',
+        'doc_types': [
+            'application/pdf',
+        ],
+        'title': 'Tim Duffy’s Website',
+        'description': "Tim Duffy’s Personal Website.",
         'max_link_level': 2,
-        'doc_type': 'application/pdf',
+        'creation_datetime': str(datetime.datetime.now()),
+        'allowed_domains': [ 
+        
+        ],
     }
     
     # set the url data within the scraper
-    scraper.set_url_data( url )
+    s.set_url_data( url_data )
 
     # we'll set a callback function that will be called each time the scrape finds a document
-    scraper.set_broadcast_document_callback( doc_callback )
+    scraper.set_callbacks(
+        found_doc_callback = doc_callback
+    )
 
     # tell the scrape to find all of the documents on the website of the defined type
-    docs = scraper.find_docs()
+    data = s.start()
 
-    # each time a document is found, the local doc_callback() function will be called.  When the scraper
-    # is done, it will also return a list of tuples that will hold the URLs of the documents found.
+    docs = data['documents']
+
+    # each time a document is found, the local doc_callback() function will be called.  This function
+    # will be passed the URL info about the document, as well as the scrapers _data contents.
 
 ####Messaged####
 
@@ -79,7 +109,10 @@ ScrapeWrapper class.  The wrapper class will spin up the scraper in it's own uni
 for AMQP messages on the master thread.  The scraper callbacks will allow for data to be passed between 
 the scraper and the message bus.
 
+    import uuid
     from scraperwrapper import ScraperWrapper
+
+    scraper_uid = str(uuid.uuid4())
 
     # first create our scraper wrapper which will connect to the local machine ('localhost'), on the
     # AMQP exchange called 'barkingowl', and broadcast it's availability to the message bus every
@@ -88,6 +121,9 @@ the scraper and the message bus.
         address = 'localhost',
         exchange = "barkingowl",
         broadcast_interval = 5,
+        url_parameters = None,
+        uid = scraper_uid,
+        DEBUG = True,
     )
 
     -- or --
@@ -97,18 +133,54 @@ the scraper and the message bus.
     # will be used when configuring pika.  Note 2: barking_owl.URLParameters is simply just an 
     # import of pika.URLParameters.
     scraper_wrapper = ScraperWrapper(
+        address = None,
         exchange = "barkingowl",
         broadcast_interval = 5,
         url_parameters = barking_owl.URLParameters(
             'amqp://guest:guest@rabbit-server1:5672/%2F?backpressure_detection=t'
         ),
+        uid = scraper_uid,
         DEBUG=True,
     )
-
 
     # next, all we have to do is start the scraper wrapper instance to start it listening on the bus and
     # responding to commands.
     scraper_wrapper.start()
+
+    # to send a URL to the scraper, do the following
+
+    import uuid
+    from barking_owl import BusAccess
+
+    # create an instance of BusAccess to talk to the message bus    
+    bus_access = BusAccess(
+        uid = str(uuid.uuid4()),
+        address = 'localhost',
+        exchange = 'barkingowl',
+        url_parameters = None, # can use this to connect to RabitMQ with URI
+        DEBUG = True,
+    )
+
+    # define a URL packet to send
+    url = {
+        'target_uerl': "http://timduffy.me/",
+        'doc_types': [
+            'application/pdf',
+        ],
+        'title': "TimDuffy.Me",
+        'description': "Tim Duffy's Personal Website",
+        'max_link_level': 1,
+        'creation_datetime': str(datetime.datetime.now()),
+        'allowed_domains': [
+        ],
+    }
+
+    # send the URL packet to the scraper (note the scraper_uid is used)
+    bus_access.send_message(
+        'command': 'url_dispatch',
+        'destination_id': scraper_uid,
+        'message': url,
+    )
 
     # you can send the 'global_shutdown' command to any part of the barkingowl ecosystem to stop a process
     # from running.  Note that this process may take a few seconds to complete.
@@ -118,7 +190,10 @@ the scraper and the message bus.
 The barkingowl dispatcher only works in AMQP mode (it must be interfacing to the message bus to do anything).
 Starting the dispatcher and loading URLs into it is extremely simple:
 
+    import uuid
     from barking_owl import Dispatcher
+
+    dispatcher_uid = str(uuid.uuid4())
 
     # first, create our dispatcher instance connecting to the local machine ('localhost') AMQP bus, the 
     # 'barkingowl' exchange, and load it in queued dispatch mode (self_dispatch=False).  The queued mode
@@ -128,8 +203,10 @@ Starting the dispatcher and loading URLs into it is extremely simple:
     # being dispatched every hour)
     dispatcher = Dispatcher(
         address='localhost',
-        exchange='barkingowl',
+        exchange = 'barkingowl',
+        uid = dispatcher_uid,
         self_dispatch=False,
+        url_parameters = None,
         DEBUG=True,
     )
 
@@ -140,7 +217,9 @@ Starting the dispatcher and loading URLs into it is extremely simple:
     # will be used when configuring pika.  Note 2: barking_owl.URLParameters is simply just an 
     # import of pika.URLParameters.
     dispatcher = Dispatcher(
-        exchange='barkingowl',
+        address = None
+        exchange = 'barkingowl',
+        uid = dispatcher_uid,        
         self_dispatch=False,
         url_parameters = barking_owl.URLParameters(
             'amqp://guest:guest@rabbit-server1:5672/%2F?backpressure_detection=t'
@@ -150,15 +229,22 @@ Starting the dispatcher and loading URLs into it is extremely simple:
 
     # create a URL dict that has the three required fields within it
     url = {
-        'target_url': 'http://timduffy.me/',
-        'max_link_level': 2,
-        'doc_type': 'application/pdf',
+        'target_uerl': "http://timduffy.me/",
+        'doc_types': [
+            'application/pdf',
+        ],
+        'title': "TimDuffy.Me",
+        'description': "Tim Duffy's Personal Website",
+        'max_link_level': 1,
+        'creation_datetime': str(datetime.datetime.now()),
+        'allowed_domains': [
+        ],
     }
 
     # create a list of URLs to be sent to the dispatcher (the dispatcher takes  a list of URLs, not a single
     # url to dispatch).
     urls = []
-    url.append( url )
+    urls.append( url )
 
     # set the URLs within the dispatcher to start dispatching
     dispatcher.set_urls( urls )
