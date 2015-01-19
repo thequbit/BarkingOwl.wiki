@@ -4,6 +4,8 @@ Welcome to the BarkingOwl wiki!
 
 BarkingOwl is a set of tools packaged in a library that focus on finding different document types on websites (such as PDFs, DOC, XLS, TXT, HTML, etc).  The library is made up of two primary parts: the Scraper and the Dispatcher.
 
+BarkingOwl uses linmagic to type files.
+
 [Document Types]()
 
 ###Implementation Details###
