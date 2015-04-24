@@ -21,8 +21,8 @@ and have it return them as a large list of tuples:
         'max_link_level': 2,
         'creation_datetime': str(datetime.datetime.now()),
         'allowed_domains': [ 
-        
         ],
+        'sleep_time': 0,
     }
     
     # set the url data within the scraper
