@@ -50,7 +50,7 @@ site during the scraping session.  It is also nice to queue up documents for fur
     from barking_owl import Scraper
     from mylib import save_doc
 
-    def doc_callback(document_url, _data):
+    def doc_callback(_data, document):
         save_doc(
             url = document['url'],
             tag_text = document['tag_text'],
