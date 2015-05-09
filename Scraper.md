@@ -174,3 +174,19 @@ the scraper and the message bus.
 
     # you can send the 'global_shutdown' command to any part of the barkingowl ecosystem to stop a process
     # from running.  Note that this process may take a few seconds to complete.
+
+####Scraper Tacking Configuration####
+
+The scraper has some configuration options for how the list of 'seen' URLs is kept.  We can keep them in a python list of dicts, or use SQLAlchemy to keep them in a sqlite database or a more powerful SQL Server such as MariaDB.
+
+    # Configure the scraper to use a python list of dicts
+    s = Scraper(
+        check_type = 'dict',
+        check_type_uri = None,
+    )
+
+    # Configure the scraper to use a local SQLite database
+    s = Scraper(
+        check_type = 'sql',
+        check_type_uri = 'sqlite:///barkingowl-scraper.sqlite',
+    )
